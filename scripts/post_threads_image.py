@@ -24,7 +24,7 @@ itself. The workflow sets IG_CARD_URL_BASE the same way instagram.yml does
 selected PNG.
 
     python scripts/post_threads_image.py --dry-run
-    python scripts/post_threads_image.py
+    THREADS_IMAGE_LIVE=yes python scripts/post_threads_image.py
 
 The access token is read from the environment inside ThreadsService. This
 script never prints it. A live run also GETs the image URL with no credential
@@ -358,6 +358,10 @@ def main(argv=None) -> int:
         logger.info("image_url=%s", url)
         logger.info("caption_sha256=%s", _sha256(text.encode("utf-8")))
         if not dry_run:
+            if os.getenv("THREADS_IMAGE_LIVE", "").strip() != "yes":
+                raise RuntimeError(
+                    "Live publish requires THREADS_IMAGE_LIVE=yes. Refusing to call the Threads API."
+                )
             if not token:
                 raise RuntimeError("THREADS_ACCESS_TOKEN is not set.")
             if settings.THREADS_USER_ID:

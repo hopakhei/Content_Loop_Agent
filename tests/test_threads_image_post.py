@@ -140,6 +140,7 @@ def _patch_settings(monkeypatch, token=""):
     monkeypatch.delenv("THREADS_POST_TEXT_REL", raising=False)
     monkeypatch.delenv("THREADS_IMAGE_REL", raising=False)
     monkeypatch.delenv("THREADS_POST_EXPECTED_LEN", raising=False)
+    monkeypatch.setenv("THREADS_IMAGE_LIVE", "yes")
 
 
 def test_dry_run_uses_exact_text_and_does_not_need_a_token(monkeypatch):
@@ -184,6 +185,21 @@ def test_dry_run_refuses_nvda_selection(monkeypatch):
 
     monkeypatch.setattr(post, "ThreadsService", Spy)
     assert post.main(["--dry-run", "--image-file", "assets/threads/nvda-5d-yahoo-candle.png"]) == 1
+
+
+def test_live_run_refuses_without_the_live_flag(monkeypatch):
+    _patch_settings(monkeypatch, token="super-secret-token-value")
+    monkeypatch.setenv("THREADS_IMAGE_LIVE", "no")
+
+    class Spy:
+        def __init__(self, *args, **kwargs):
+            raise AssertionError("service constructed without THREADS_IMAGE_LIVE=yes")
+
+        def post_post(self, *args, **kwargs):
+            raise AssertionError("published")
+
+    monkeypatch.setattr(post, "ThreadsService", Spy)
+    assert post.main([]) == 1
 
 
 def test_live_run_checks_the_image_before_publishing(monkeypatch, capsys):
@@ -347,12 +363,10 @@ def test_workflow_is_a_manual_dispatch_and_does_not_touch_notion_or_loop1():
     assert "nvda-5d-yahoo-candle.png" not in workflow
     assert "nvda-tariff-post.txt" not in workflow
     assert "python scripts/post_threads_image.py $EXTRA" in workflow
-    # The one-shot push exists only so this branch can publish without the
-    # workflow_dispatch permission. It must stay pinned to this ref and nonce.
-    assert "cursor/anthropic-salp-threads-782d" in workflow
-    assert "assets/threads/anthropic-compute-salp.once" in workflow
-    assert "publish-anthropic-compute-salp-once" in workflow
     assert "github.event.inputs.dry_run" in workflow
+    assert "THREADS_IMAGE_LIVE" in workflow
+    assert "\n  push:" not in workflow
+    assert "anthropic-compute-salp.once" not in workflow
     # Loop 1's cron and Notion pickup stay on the original workflow.
     assert 'cron: "30 4 * * *"' in post_loop
     assert "NOTION_CONTENT_DRAFTS_DB" in post_loop

@@ -21,21 +21,12 @@ name: Threads — one image post
 #
 # dry_run defaults to true and is the live switch. Publishing is an explicit
 # dry_run=false dispatch. New inputs are optional and have defaults, so a
-# dispatch that only sends dry_run still publishes this post.
-#
-# The push trigger below is a one-shot for this branch. The agent token can
-# push but cannot call the workflow_dispatch API (actions=write is denied).
-# A push runs only when assets/threads/anthropic-compute-salp.once is in the
-# commit, and the job publishes only if that file's text is the nonce below
-# and the ref is this branch. workflow_dispatch behaviour is unchanged.
-# THREADS_ACCESS_TOKEN is passed only as an environment variable. No step
-# prints it. THREADS_USER_ID is optional; an empty value is resolved via /me.
+# dispatch that only sends dry_run still publishes this post. There is no
+# push trigger. THREADS_ACCESS_TOKEN is passed only as an environment
+# variable. No step prints it. THREADS_USER_ID is optional; an empty value
+# is resolved via /me. THREADS_IMAGE_LIVE is yes only for dry_run=false, and
+# the script will not call the Threads API without it.
 on:
-  push:
-    branches:
-      - cursor/anthropic-salp-threads-782d
-    paths:
-      - assets/threads/anthropic-compute-salp.once
   workflow_dispatch:
     inputs:
       dry_run:
@@ -74,17 +65,9 @@ jobs:
       THREADS_POST_TEXT_REL: ${{ github.event.inputs.text_file || 'assets/threads/anthropic-compute-salp.txt' }}
       THREADS_IMAGE_REL: ${{ github.event.inputs.image_file || 'assets/threads/anthropic-compute-salp.png' }}
       THREADS_POST_EXPECTED_LEN: ${{ github.event.inputs.expected_len || '372' }}
+      THREADS_IMAGE_LIVE: ${{ github.event.inputs.dry_run == 'false' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Gate the one-shot push
-        if: github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          marker="assets/threads/anthropic-compute-salp.once"
-          test -f "$marker"
-          test "$(tr -d '\n' < "$marker")" = "publish-anthropic-compute-salp-once"
-          test "${GITHUB_REF}" = "refs/heads/cursor/anthropic-salp-threads-782d"
-          echo "one-shot marker ok | ref=${GITHUB_REF} | sha=${GITHUB_SHA}"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -92,7 +75,6 @@ jobs:
       - name: Publish approved Threads image post
         run: |
           set -euo pipefail
-          echo "event=${{ github.event_name }}"
           echo "text_file=${THREADS_POST_TEXT_REL}"
           echo "image_file=${THREADS_IMAGE_REL}"
           echo "expected_len=${THREADS_POST_EXPECTED_LEN}"
@@ -100,10 +82,7 @@ jobs:
             *nvda*) echo "Refusing NVDA Threads assets."; exit 1 ;;
           esac
           EXTRA="--dry-run"
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.dry_run }}" = "false" ]; then
-            EXTRA=""
-          fi
-          echo "dry_run_flag=${EXTRA:-live}"
+          if [ "${{ github.event.inputs.dry_run }}" = "false" ]; then EXTRA=""; fi
           python scripts/post_threads_image.py $EXTRA
       - name: Upload run log
         if: always()
