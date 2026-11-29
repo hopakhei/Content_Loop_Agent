@@ -347,6 +347,12 @@ def test_workflow_is_a_manual_dispatch_and_does_not_touch_notion_or_loop1():
     assert "nvda-5d-yahoo-candle.png" not in workflow
     assert "nvda-tariff-post.txt" not in workflow
     assert "python scripts/post_threads_image.py $EXTRA" in workflow
+    # The one-shot push exists only so this branch can publish without the
+    # workflow_dispatch permission. It must stay pinned to this ref and nonce.
+    assert "cursor/anthropic-salp-threads-782d" in workflow
+    assert "assets/threads/anthropic-compute-salp.once" in workflow
+    assert "publish-anthropic-compute-salp-once" in workflow
+    assert "github.event.inputs.dry_run" in workflow
     # Loop 1's cron and Notion pickup stay on the original workflow.
     assert 'cron: "30 4 * * *"' in post_loop
     assert "NOTION_CONTENT_DRAFTS_DB" in post_loop
