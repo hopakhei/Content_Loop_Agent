@@ -2,7 +2,7 @@
 
 _Auto-written by the learn loop each night. The framework auto-producer reads this before writing the next batch. Newest data wins._
 
-- date: 2026-12-09
+- date: 2026-12-10
 - data points: 8 | confidence: 20%
 
 ## Signals
@@ -24,7 +24,7 @@ Followers (7d) → X +3
 
 Content runway
   Instagram (carousel drip) : 4 days
-  X / Threads (post loop)   : 0 days (0 Notion drafts + 0 awaiting insert)
+  X / Threads (post loop)   : 1 days (1 Notion drafts + 0 awaiting insert)
   Source library (ledger)   : 109 frameworks with prose, 1 needing extraction — only on a machine that has frameworks/raw/
   Fact sheets (committed)   : 0 unwritten — what a fresh clone can write from
   Floors                    : 5 days per channel, 24 frameworks in reserve, 12 fact sheets
