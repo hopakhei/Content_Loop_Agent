@@ -2,7 +2,7 @@
 
 _Auto-written by the learn loop each night. The framework auto-producer reads this before writing the next batch. Newest data wins._
 
-- date: 2026-12-24
+- date: 2026-12-25
 - data points: 4 | confidence: 10%
 
 ## Signals
