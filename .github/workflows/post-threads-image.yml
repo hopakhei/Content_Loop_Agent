@@ -4,18 +4,28 @@ name: Threads — one image post
 #
 # post.yml's schedule is unchanged and still publishes text-only Notion drafts.
 # This workflow has no schedule, does not read Notion, and does not write a
-# Scheduled or Draft row. The caption is the committed file
-# assets/threads/nvda-tariff-post.txt (227 characters). The shell never
-# receives the caption, so a workflow input cannot alter it.
+# Scheduled or Draft row.
+#
+# The default caption is the committed file
+# assets/threads/anthropic-compute-salp.txt (372 characters, no trailing
+# newline). The default image is the remade chart
+# assets/threads/anthropic-compute-salp.png. Optional inputs select another
+# file under assets/threads/. The shell never receives the caption text, so an
+# input cannot rewrite it. The script refuses the 25 Nov NVDA caption and
+# candle chart, including when a dispatch sets only dry_run.
 #
 # graph.threads.net downloads the image itself. The URL is the same public
 # host Instagram already uses: raw.githubusercontent.com plus this repo and
 # ref (IG_CARD_URL_BASE in instagram.yml). The PNG is already in the commit
 # that is checked out, so this job does not commit during the run.
 #
-# dry_run defaults to true. Publishing is an explicit dry_run=false dispatch.
-# THREADS_ACCESS_TOKEN is passed only as an environment variable. No step
-# prints it. THREADS_USER_ID is optional; an empty value is resolved via /me.
+# dry_run defaults to true and is the live switch. Publishing is an explicit
+# dry_run=false dispatch. New inputs are optional and have defaults, so a
+# dispatch that only sends dry_run still publishes this post. There is no
+# push trigger. THREADS_ACCESS_TOKEN is passed only as an environment
+# variable. No step prints it. THREADS_USER_ID is optional; an empty value
+# is resolved via /me. THREADS_IMAGE_LIVE is yes only for dry_run=false, and
+# the script will not call the Threads API without it.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +33,21 @@ on:
         description: "Check the caption and image URL without calling the Threads API"
         type: boolean
         default: true
+      text_file:
+        description: "Repo-relative caption file under assets/threads/. Default is the approved Anthropic compute caption."
+        type: string
+        required: false
+        default: "assets/threads/anthropic-compute-salp.txt"
+      image_file:
+        description: "Repo-relative PNG under assets/threads/. Default is the remade Anthropic compute chart."
+        type: string
+        required: false
+        default: "assets/threads/anthropic-compute-salp.png"
+      expected_len:
+        description: "Python len() of the caption file, including newlines and excluding a trailing newline."
+        type: string
+        required: false
+        default: "372"
 
 concurrency:
   group: threads-image-post
@@ -37,6 +62,10 @@ jobs:
       THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
       THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
       IG_CARD_URL_BASE: "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/"
+      THREADS_POST_TEXT_REL: ${{ github.event.inputs.text_file || 'assets/threads/anthropic-compute-salp.txt' }}
+      THREADS_IMAGE_REL: ${{ github.event.inputs.image_file || 'assets/threads/anthropic-compute-salp.png' }}
+      THREADS_POST_EXPECTED_LEN: ${{ github.event.inputs.expected_len || '372' }}
+      THREADS_IMAGE_LIVE: ${{ github.event.inputs.dry_run == 'false' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,8 +75,14 @@ jobs:
       - name: Publish approved Threads image post
         run: |
           set -euo pipefail
-          EXTRA=""
-          if [ "${{ inputs.dry_run }}" = "true" ]; then EXTRA="--dry-run"; fi
+          echo "text_file=${THREADS_POST_TEXT_REL}"
+          echo "image_file=${THREADS_IMAGE_REL}"
+          echo "expected_len=${THREADS_POST_EXPECTED_LEN}"
+          case "${THREADS_POST_TEXT_REL}${THREADS_IMAGE_REL}" in
+            *nvda*) echo "Refusing NVDA Threads assets."; exit 1 ;;
+          esac
+          EXTRA="--dry-run"
+          if [ "${{ github.event.inputs.dry_run }}" = "false" ]; then EXTRA=""; fi
           python scripts/post_threads_image.py $EXTRA
       - name: Upload run log
         if: always()
