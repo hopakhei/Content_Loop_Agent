@@ -2,7 +2,7 @@
 
 _Auto-written by the learn loop each night. The framework auto-producer reads this before writing the next batch. Newest data wins._
 
-- date: 2026-12-27
+- date: 2026-12-28
 - data points: 3 | confidence: 8%
 
 ## Signals
@@ -13,7 +13,7 @@ Content Types → 數據衝擊: 0.49% (n=2); Thread: 0.38% (n=1)
 Best Hook by platform → n/a
 X link A/B (engagement) → n/a
 Threads link A/B (engagement) → no_link: 0.85% (n=1); link: 0.26% (n=2)
-Followers (7d) → X +0
+Followers (7d) → X +1
 ```
 
 ## What to make more of next
